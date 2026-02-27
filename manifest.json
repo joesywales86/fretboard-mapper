@@ -1,0 +1,13 @@
+{
+  "name": "Joe's Fretboard Mapper",
+  "short_name": "Fretboard",
+  "description": "Interactive guitar fretboard visualizer",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#1A1A2E",
+  "theme_color": "#1A1A2E",
+  "orientation": "landscape",
+  "icons": [
+    { "src": "Icon.jpg", "sizes": "any", "type": "image/jpeg", "purpose": "any maskable" }
+  ]
+}
