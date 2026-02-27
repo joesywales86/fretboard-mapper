@@ -1,0 +1,20 @@
+# Node / Electron
+node_modules/
+packages/mobile/node_modules/
+
+# Electron build output
+dist/
+
+# Capacitor generated native platform projects (large, rebuilt from source)
+packages/mobile/android/
+packages/mobile/ios/
+
+# Claude Code local settings
+.claude/
+
+# Accidentally cloned subfolder — not part of this project
+fretboard-mapper/
+
+# OS
+.DS_Store
+Thumbs.db

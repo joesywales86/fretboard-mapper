@@ -1,0 +1,39 @@
+{
+  "name": "joes-fretboard-mapper",
+  "version": "1.0.0",
+  "description": "Joe's Fretboard Mapper — guitar fretboard visualizer",
+  "main": "main.js",
+  "scripts": {
+    "start":     "node scripts/start.js",
+    "build:win": "node node_modules/electron-builder/out/cli/cli.js --win"
+  },
+  "devDependencies": {
+    "electron":         "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.joevonnemann.fretboardmapper",
+    "productName": "Joes Fretboard Mapper",
+    "copyright": "Copyright © 2026 Jonathan Vonnemann",
+    "files": [
+      "main.js",
+      "FretboardDigitizer_browser.html"
+    ],
+    "directories": {
+      "output": "dist/electron"
+    },
+    "win": {
+      "target": [
+        { "target": "nsis",     "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
