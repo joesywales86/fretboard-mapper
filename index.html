@@ -1,353 +1,463 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Joe's Fretboard Mapper</title>
-  <meta name="theme-color" content="#1A1A2E">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Fretboard">
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="Icon.jpg">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fretboard Visualizer</title>
+<style>
+:root {
+  --bg: #1A1A2E;
+  --sidebar-bg: #10102A;
+  --sidebar-border: rgba(255,255,255,0.06);
+  --btn-bg: #1C1C38;
+  --btn-bg-sharp: #141428;
+  --btn-hover-bg: #26264A;
+  --btn-active-bg: #2E2000;
+  --btn-active-color: #FFD700;
+  --btn-active-border: #FFD700;
+  --mode-active-bg: #0E2240;
+  --mode-active-color: #4A90E2;
+  --mode-active-border: #4A90E2;
+  --title-color: #FFD700;
+  --title-glow: rgba(255,215,0,.4);
+  --subtitle-color: #8888AA;
+  --text-color: #CCCCDD;
+  --label-color: #4A4A88;
+  --divider: rgba(255,255,255,.06);
+  --chord-btn-bg: #1C1C38;
+  --chord-btn-active-bg: #161630;
+  --chord-roman-color: #6666AA;
+  --chord-name-color: #AAAACC;
+  --chord-name-active-color: #DDDDEE;
+  --chord-hint-color: #444466;
+  --tt-bg: rgba(14,14,36,.97);
+  --tt-border: rgba(255,215,0,.3);
+}
 
-    body {
-      background: #1A1A2E;
-      color: #E0E0E0;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: row;
-    }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── Sidebar ──────────────────────────────────────────────── */
-    .sidebar {
-      width: 120px;
-      min-height: 100vh;
-      background: #10102A;
-      border-right: 1px solid rgba(255,255,255,0.06);
-      padding: 28px 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      flex-shrink: 0;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      overflow-y: auto;
-    }
+body {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    "main   main"
+    "sidebar chords";
+  background: var(--bg);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+  color: var(--text-color);
+  padding-bottom: 48px;
+}
 
-    .sidebar-label {
-      font-size: 0.62rem;
-      font-weight: 700;
-      letter-spacing: 0.18em;
-      color: #4A4A88;
-      text-transform: uppercase;
-      align-self: flex-start;
-      padding-left: 2px;
-    }
+.sidebar {
+  grid-area: sidebar;
+  background: var(--sidebar-bg);
+  border-top: 1px solid var(--sidebar-border);
+  border-right: 1px solid var(--sidebar-border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow-y: auto;
+}
 
-    /* 2-column note grid */
-    .note-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      width: 100%;
-    }
+.sidebar-label {
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+  color: var(--label-color);
+  text-transform: uppercase;
+  align-self: flex-start;
+  padding-left: 2px;
+}
 
-    .note-btn {
-      background: #1C1C38;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 6px;
-      color: #9090BB;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 7px 2px;
-      cursor: pointer;
-      text-align: center;
-      transition: background 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.12s;
-      font-family: inherit;
-      line-height: 1;
-      user-select: none;
-      touch-action: manipulation;
-    }
+.note-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  width: 100%;
+}
 
-    .note-btn.sharp {
-      background: #141428;
-      font-size: 0.72rem;
-      color: #7070A0;
-    }
+.note-btn {
+  background: var(--btn-bg);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px;
+  color: #9090BB;
+  font-size: .8rem;
+  font-weight: 600;
+  padding: 7px 2px;
+  cursor: pointer;
+  text-align: center;
+  transition: background .12s, color .12s, border-color .12s, box-shadow .12s;
+  font-family: inherit;
+  line-height: 1;
+  user-select: none;
+}
 
-    .note-btn:hover {
-      background: #26264A;
-      color: #CCCCEE;
-      border-color: rgba(255,255,255,0.22);
-    }
+.note-btn.sharp {
+  background: var(--btn-bg-sharp);
+  font-size: .72rem;
+  color: #7070A0;
+}
 
-    .note-btn.active {
-      background: #2E2000;
-      border-color: #FFD700;
-      color: #FFD700;
-      box-shadow: 0 0 10px rgba(255,215,0,0.2);
-    }
+.note-btn:hover {
+  background: var(--btn-hover-bg);
+  color: #CCCCEE;
+  border-color: rgba(255,255,255,.22);
+}
 
-    .note-btn.sharp.active {
-      background: #2E2000;
-    }
+.note-btn.active {
+  background: var(--btn-active-bg);
+  border-color: var(--btn-active-border);
+  color: var(--btn-active-color);
+  box-shadow: 0 0 10px rgba(255,215,0,.2);
+}
 
-    /* Divider */
-    .sidebar-divider {
-      width: 85%;
-      height: 1px;
-      background: rgba(255,255,255,0.06);
-      flex-shrink: 0;
-    }
+.sidebar-divider {
+  width: 85%;
+  height: 1px;
+  background: var(--divider);
+  flex-shrink: 0;
+}
 
-    /* Mode buttons */
-    .mode-group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      width: 100%;
-    }
+.mode-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
 
-    .mode-btn {
-      background: #1C1C38;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 6px;
-      color: #9090BB;
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 8px 4px;
-      cursor: pointer;
-      text-align: center;
-      transition: background 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.12s;
-      font-family: inherit;
-      user-select: none;
-      touch-action: manipulation;
-    }
+.mode-btn {
+  background: var(--btn-bg);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 6px;
+  color: #9090BB;
+  font-size: .78rem;
+  font-weight: 600;
+  padding: 8px 4px;
+  cursor: pointer;
+  text-align: center;
+  transition: background .12s, color .12s, border-color .12s;
+  font-family: inherit;
+  user-select: none;
+}
 
-    .mode-btn:hover {
-      background: #26264A;
-      color: #CCCCEE;
-    }
+.mode-btn:hover {
+  background: var(--btn-hover-bg);
+  color: #CCCCEE;
+}
 
-    .mode-btn.active {
-      background: #0E2240;
-      border-color: #4A90E2;
-      color: #4A90E2;
-      box-shadow: 0 0 10px rgba(74,144,226,0.18);
-    }
+.mode-btn.active {
+  background: var(--mode-active-bg);
+  border-color: var(--mode-active-border);
+  color: var(--mode-active-color);
+  box-shadow: 0 0 10px rgba(74,144,226,.18);
+}
 
-    /* ── Main content ─────────────────────────────────────────── */
-    .main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 32px 20px 48px;
-      min-width: 0;
-    }
+.main {
+  grid-area: main;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 20px 48px;
+}
 
-    h1 {
-      font-size: 2rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: #FFD700;
-      margin-bottom: 6px;
-      text-shadow: 0 0 20px rgba(255,215,0,0.4);
-    }
+h1 {
+  font-size: 2rem;
+  color: var(--title-color);
+  text-shadow: 0 0 20px var(--title-glow);
+  margin-bottom: 6px;
+}
 
-    .subtitle-top {
-      font-size: 0.9rem;
-      color: #8888AA;
-      margin-bottom: 28px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
+.subtitle-top {
+  font-size: .9rem;
+  color: var(--subtitle-color);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 28px;
+}
 
-    .fretboard-container {
-      width: 100%;
-      max-width: 1100px;
-    }
+.fretboard-container {
+  width: 100%;
+  max-width: 1400px;
+}
 
-    .fretboard-container svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
+.fretboard-container svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
 
-    .legend {
-      display: flex;
-      gap: 22px;
-      justify-content: center;
-      align-items: center;
-      margin-top: 24px;
-      flex-wrap: wrap;
-    }
+.legend {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 24px;
+}
 
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: #CCCCDD;
-    }
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .85rem;
+  color: var(--text-color);
+}
 
-    .legend-dot {
-      width: 17px;
-      height: 17px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      border: 2px solid transparent;
-    }
+.legend-dot {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  flex-shrink: 0;
+}
 
-    .legend-dot.root  { background: #FFD700; border-color: #AA8800; }
-    .legend-dot.penta { background: #4A90E2; border-color: #1A5CAA; }
-    .legend-dot.scale { background: #B0C4DE; border-color: #7890A8; }
+.legend-dot.root  { background: #FFD700; border-color: #AA8800; }
+.legend-dot.penta { background: #4A90E2; border-color: #1A5CAA; }
+.legend-dot.scale { background: #B0C4DE; border-color: #7890A8; }
 
-    .legend-diamond {
-      width: 13px;
-      height: 13px;
-      background: #C850C0;
-      border: 2px solid #7B0D8A;
-      transform: rotate(45deg);
-      flex-shrink: 0;
-    }
+.legend-diamond {
+  width: 13px;
+  height: 13px;
+  background: #C850C0;
+  border: 2px solid #7B0D8A;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
 
-    .subtitle-bottom {
-      margin-top: 24px;
-      font-size: 0.76rem;
-      color: #555577;
-      letter-spacing: 0.05em;
-      text-align: center;
-    }
+.subtitle-bottom {
+  margin-top: 24px;
+  font-size: .76rem;
+  color: #555577;
+  text-align: center;
+}
 
-    /* ── Tooltip ──────────────────────────────────────────────── */
-    #tooltip {
-      position: fixed;
-      pointer-events: none;
-      z-index: 9999;
-      background: rgba(14, 14, 36, 0.97);
-      border: 1px solid rgba(255,215,0,0.3);
-      border-radius: 8px;
-      padding: 10px 16px;
-      min-width: 110px;
-      text-align: center;
-      box-shadow: 0 4px 22px rgba(0,0,0,0.65);
-      display: none;
-    }
+/* Legend toggle — visibility controlled by JS typeVisible state */
 
-    .tt-note     { font-size: 1.45rem; font-weight: 700; color: #FFD700; line-height: 1.2; }
-    .tt-interval { font-size: 0.78rem; color: #AAAACC; margin-top: 2px; }
-    .tt-symbol   { font-size: 0.95rem; color: #DDDDEE; margin-top: 1px; }
+.legend-item[data-type] {
+  cursor: pointer;
+  user-select: none;
+  border-radius: 8px;
+  padding: 5px 10px;
+  transition: opacity 0.18s, background 0.12s;
+  border: 1px solid transparent;
+}
 
-    /* ── Mobile / Android ─────────────────────────────────────── */
-    @media (max-width: 640px) {
+.legend-item[data-type]:hover {
+  background: rgba(255,255,255,0.05);
+  border-color: rgba(255,255,255,0.1);
+}
 
-      body { flex-direction: column; }
+.legend-item[data-type].muted {
+  opacity: 0.28;
+}
 
-      /* Sidebar becomes a sticky horizontal top strip */
-      .sidebar {
-        width: 100%;
-        min-height: unset;
-        height: auto;
-        overflow-y: visible;
-        position: sticky;
-        top: 0;
-        z-index: 100;
-        border-right: none;
-        border-bottom: 1px solid rgba(255,255,255,0.08);
-        padding: 10px 12px 8px;
-        gap: 8px;
-      }
+.legend-item[data-type].muted span {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255,255,255,0.5);
+}
 
-      .sidebar-label { display: none; }
+/* Right chord sidebar */
+.chord-sidebar {
+  grid-area: chords;
+  background: var(--sidebar-bg);
+  border-top: 1px solid var(--sidebar-border);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-y: auto;
+}
 
-      /* Note buttons: single horizontal scroll row */
-      .note-grid {
-        display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        gap: 5px;
-        width: 100%;
-      }
+.chord-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: 100%;
+}
 
-      .note-grid::-webkit-scrollbar { display: none; }
+.chord-btn {
+  width: auto;
+  min-width: 70px;
+  background: var(--chord-btn-bg);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-left-width: 3px;
+  border-left-color: transparent;
+  border-radius: 6px;
+  color: #9090BB;
+  font-family: inherit;
+  padding: 7px 7px 7px 8px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  user-select: none;
+  transition: background 0.12s, border-color 0.12s;
+}
 
-      .note-btn {
-        flex-shrink: 0;
-        min-width: 46px;
-        min-height: 46px;
-        font-size: 0.88rem;
-        padding: 12px 4px;
-        border-radius: 8px;
-      }
+.chord-btn:hover { background: var(--btn-hover-bg); color: #CCCCEE; }
 
-      .note-btn.sharp {
-        min-width: 46px;
-        font-size: 0.78rem;
-      }
+.chord-btn.active { background: var(--chord-btn-active-bg); }
 
-      /* Divider becomes a thin horizontal line */
-      .sidebar-divider {
-        width: 100%;
-        height: 1px;
-        flex-shrink: 0;
-      }
+.chord-roman {
+  font-size: 0.60rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--chord-roman-color);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
 
-      /* Mode toggle: side-by-side */
-      .mode-group { flex-direction: row; }
+.chord-swatch {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  visibility: hidden;
+}
 
-      .mode-btn {
-        flex: 1;
-        min-height: 44px;
-        font-size: 0.88rem;
-        border-radius: 8px;
-      }
+.chord-name {
+  font-size: 0.80rem;
+  font-weight: 600;
+  color: var(--chord-name-color);
+}
 
-      /* Main content tighter padding */
-      .main { padding: 14px 10px 40px; }
+.chord-btn.active .chord-name { color: var(--chord-name-active-color); }
 
-      h1 { font-size: 1.35rem; margin-bottom: 4px; }
+.chord-hint {
+  font-size: 0.58rem;
+  color: var(--chord-hint-color);
+  text-align: center;
+  line-height: 1.4;
+}
 
-      .subtitle-top { font-size: 0.78rem; margin-bottom: 14px; }
+/* ── Chord mode toggle ───────────────────────── */
+.chord-mode-bar { display: flex; gap: 4px; margin-bottom: 6px; }
+.chord-mode-btn {
+  flex: 1; padding: 5px 0; font-size: 11px; font-weight: 600;
+  border-radius: 4px; border: 1px solid var(--divider);
+  background: var(--btn-bg); color: var(--text-color); cursor: pointer;
+}
+.chord-mode-btn.active {
+  background: var(--btn-active-bg);
+  color: var(--btn-active-color);
+  border-color: var(--btn-active-border);
+}
 
-      /* Fretboard: horizontally scrollable */
-      .fretboard-container {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        max-width: 100%;
-        padding-bottom: 6px;
-      }
+/* ── Sequence panel ──────────────────────────── */
+.seq-panel { display: flex; flex-direction: column; gap: 8px; }
+.seq-slots { display: flex; flex-wrap: wrap; gap: 4px; min-height: 28px; }
+.seq-empty { font-size: 10px; color: var(--label-color); align-self: center; }
+.seq-chip {
+  display: flex; align-items: center; gap: 4px;
+  padding: 3px 6px 3px 8px; border-radius: 4px;
+  border: 1px solid var(--divider);
+  background: var(--btn-bg); font-size: 10px; color: var(--text-color);
+}
+.seq-chip.playing {
+  border-color: var(--btn-active-border);
+  background: var(--btn-active-bg);
+  color: var(--btn-active-color);
+}
+.seq-chip-rm {
+  background: none; border: none; color: var(--label-color);
+  cursor: pointer; font-size: 11px; line-height: 1; padding: 0 1px;
+}
+.seq-chip-rm:hover { color: var(--text-color); }
+.seq-controls { display: flex; gap: 6px; }
+.seq-btn {
+  flex: 1; padding: 5px 0; font-size: 11px; font-weight: 600;
+  border-radius: 4px; border: 1px solid var(--divider);
+  background: var(--btn-bg); color: var(--text-color); cursor: pointer;
+}
+.seq-btn:hover { background: var(--btn-hover-bg); }
+.seq-btn.playing {
+  background: var(--btn-active-bg);
+  color: var(--btn-active-color);
+  border-color: var(--btn-active-border);
+}
+.seq-bpm-row {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text-color);
+}
+.seq-bpm-label { color: var(--label-color); }
+#seq-bpm { flex: 1; }
+#seq-bpm-val { min-width: 24px; text-align: right; }
 
-      /* Render SVG at natural viewBox width so notes stay readable */
-      .fretboard-container svg {
-        width: 1100px;
-        min-width: 1100px;
-        height: auto;
-      }
+/* Tooltip */
+#tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  background: var(--tt-bg);
+  border: 1px solid var(--tt-border);
+  border-radius: 8px;
+  padding: 10px 16px;
+  min-width: 110px;
+  text-align: center;
+  box-shadow: 0 4px 22px rgba(0,0,0,.65);
+  display: none;
+}
 
-      .legend { gap: 14px; margin-top: 14px; }
-      .legend-item { font-size: 0.78rem; }
+.tt-note     { font-size: 1.45rem; font-weight: 700; color: #FFD700; line-height: 1.2; }
+.tt-interval { font-size: .78rem;  color: #AAAACC; margin-top: 2px; }
+.tt-symbol   { font-size: .95rem;  color: #DDDDEE; margin-top: 1px; }
 
-      .subtitle-bottom {
-        display: none; /* replaced by touch UX */
-      }
-    }
-  </style>
+/* Theme selection bar — fixed at bottom */
+.theme-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 48px;
+  background: rgba(0,0,0,0.88);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid rgba(255,255,255,0.07);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  z-index: 200;
+}
+
+.theme-btn {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  color: rgba(255,255,255,0.55);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 18px;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  user-select: none;
+}
+
+.theme-btn:hover {
+  background: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.85);
+}
+
+.theme-btn.active {
+  background: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.4);
+  color: #fff;
+}
+</style>
 </head>
 <body>
 
-<!-- ── Sidebar ─────────────────────────────────────────────────── -->
 <aside class="sidebar">
   <div class="sidebar-label">Key</div>
-
   <div class="note-grid" id="note-grid">
     <button class="note-btn"        data-semi="0">C</button>
     <button class="note-btn sharp"  data-semi="1">C#</button>
@@ -362,419 +472,1055 @@
     <button class="note-btn sharp"  data-semi="10">A#</button>
     <button class="note-btn active" data-semi="11">B</button>
   </div>
-
   <div class="sidebar-divider"></div>
   <div class="sidebar-label">Mode</div>
-
   <div class="mode-group" id="mode-group">
     <button class="mode-btn active" data-mode="minor">Minor</button>
     <button class="mode-btn"        data-mode="major">Major</button>
+    <button class="mode-btn"        data-mode="dorian">Dorian</button>
   </div>
 </aside>
 
-<!-- ── Main ────────────────────────────────────────────────────── -->
 <main class="main">
   <h1 id="scale-title">B Natural Minor</h1>
-  <p class="subtitle-top">Joe's Fretboard Mapper</p>
-
+  <p class="subtitle-top">Fretboard Visualizer</p>
   <div class="fretboard-container">
-    <svg id="fretboard" viewBox="0 0 1100 260" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="fretboard" viewBox="0 0 1360 260" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
-
-  <div class="legend">
-    <div class="legend-item">
-      <div class="legend-dot root"></div>
-      <span>Root</span>
+  <div class="legend" id="legend">
+    <div class="legend-item" data-type="root" title="Click to toggle">
+      <div class="legend-dot root"></div><span>Root</span>
     </div>
-    <div class="legend-item">
-      <div class="legend-dot penta"></div>
-      <span>Pentatonic</span>
+    <div class="legend-item" data-type="penta" title="Click to toggle">
+      <div class="legend-dot penta"></div><span>Pentatonic</span>
     </div>
-    <div class="legend-item">
-      <div class="legend-dot scale"></div>
-      <span>Scale Notes</span>
+    <div class="legend-item" data-type="scale" title="Click to toggle">
+      <div class="legend-dot scale"></div><span>Scale Notes</span>
     </div>
-    <div class="legend-item">
-      <div class="legend-diamond"></div>
-      <span id="blue-note-label">♪ Blue Note (♭5)</span>
+    <div class="legend-item" data-type="blue" title="Click to toggle">
+      <div class="legend-diamond"></div><span id="blue-note-label">&#9834; Blue Note (&#x266D;5)</span>
     </div>
   </div>
-
-  <p class="subtitle-bottom">Hover any note for interval info &nbsp;·&nbsp; Frets 0–12</p>
+  <p class="subtitle-bottom">Hover notes for interval info &nbsp;&middot;&nbsp; Click legend to toggle &nbsp;&middot;&nbsp; Frets 0&ndash;15</p>
 </main>
 
-<!-- ── Tooltip ─────────────────────────────────────────────────── -->
+<aside class="chord-sidebar">
+  <div class="chord-mode-bar">
+    <button class="chord-mode-btn active" id="mode-rings-btn">Rings</button>
+    <button class="chord-mode-btn"        id="mode-seq-btn">Sequence</button>
+  </div>
+  <div class="sidebar-label">Chords</div>
+  <div class="chord-list" id="chord-list"></div>
+  <div class="sidebar-divider"></div>
+  <p class="chord-hint" id="rings-hint">Up to 4 chords</p>
+  <div class="seq-panel" id="seq-panel" style="display:none">
+    <div class="seq-slots" id="seq-slots">
+      <span class="seq-empty">Click chords above to add</span>
+    </div>
+    <div class="seq-controls">
+      <button class="seq-btn" id="seq-play-btn">&#9654; Play</button>
+      <button class="seq-btn" id="seq-clear-btn">&#10005; Clear</button>
+    </div>
+    <div class="seq-bpm-row">
+      <span class="seq-bpm-label">BPM</span>
+      <input type="range" id="seq-bpm" min="40" max="200" value="80" step="1">
+      <span id="seq-bpm-val">80</span>
+    </div>
+  </div>
+</aside>
+
 <div id="tooltip">
   <div class="tt-note"     id="tt-note"></div>
   <div class="tt-interval" id="tt-interval"></div>
   <div class="tt-symbol"   id="tt-symbol"></div>
 </div>
 
-<script>
-(function () {
+<div class="theme-bar" id="theme-bar">
+  <button class="theme-btn active" data-theme="basic">&#9672; Basic</button>
+  <button class="theme-btn"        data-theme="elven">🌿 Elven</button>
+  <button class="theme-btn"        data-theme="forge">🔥 Forge</button>
+</div>
 
-  // ─── Music theory ──────────────────────────────────────────────
+<script>
+(function() {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function svgEl(tag, attrs, parent) {
+    const el = document.createElementNS(NS, tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+    }
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  function svgTxt(text, attrs, parent) {
+    const el = document.createElementNS(NS, 'text');
+    el.textContent = text;
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+    }
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  // Music theory
   const NOTE_NAMES   = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const OPEN_STRINGS = [4, 9, 2, 7, 11, 4]; // E A D G B e (low→high)
+  const OPEN_STRINGS = [4, 9, 2, 7, 11, 4]; // low E A D G B high-e
   const STRING_NAMES = ['E','A','D','G','B','e'];
 
-  // All intervals are relative (semitones from root).
-  // blue[] = the extra blues note NOT in the scale.
   const SCALE_DEFS = {
     minor: {
-      label:      'Natural Minor',
-      scale:      [0, 2, 3, 5, 7, 8, 10],
-      pentatonic: [0, 3, 5, 7, 10],
-      blue:       [6],                     // ♭5 — tritone
-      blueLabel:  '♪ Blue Note (♭5)',
+      label: 'Natural Minor', blueLabel: '\u266a Blue Note (\u266d5)',
+      scale: [0,2,3,5,7,8,10], pentatonic: [0,3,5,7,10], blue: [6],
       intervals: {
-         0: { name: 'Root',                   symbol: '1'   },
-         2: { name: 'Major 2nd',              symbol: '2'   },
-         3: { name: 'Minor 3rd',              symbol: '♭3'  },
-         5: { name: 'Perfect 4th',            symbol: '4'   },
-         6: { name: 'Flat 5th — Blue Note',   symbol: '♭5'  },
-         7: { name: 'Perfect 5th',            symbol: '5'   },
-         8: { name: 'Minor 6th',              symbol: '♭6'  },
-        10: { name: 'Minor 7th',              symbol: '♭7'  },
+         0: {name:'Root',                 symbol:'1'  },
+         2: {name:'Major 2nd',            symbol:'2'  },
+         3: {name:'Minor 3rd',            symbol:'\u266d3' },
+         5: {name:'Perfect 4th',          symbol:'4'  },
+         6: {name:'Flat 5th \u2014 Blue Note', symbol:'\u266d5' },
+         7: {name:'Perfect 5th',          symbol:'5'  },
+         8: {name:'Minor 6th',            symbol:'\u266d6' },
+        10: {name:'Minor 7th',            symbol:'\u266d7' },
       },
     },
     major: {
-      label:      'Major',
-      scale:      [0, 2, 4, 5, 7, 9, 11],
-      pentatonic: [0, 2, 4, 7, 9],
-      blue:       [3],                     // ♭3 — minor third over major
-      blueLabel:  '♪ Blue Note (♭3)',
+      label: 'Major', blueLabel: '\u266a Blue Note (\u266d3)',
+      scale: [0,2,4,5,7,9,11], pentatonic: [0,2,4,7,9], blue: [3],
       intervals: {
-         0: { name: 'Root',                   symbol: '1'   },
-         2: { name: 'Major 2nd',              symbol: '2'   },
-         3: { name: 'Flat 3rd — Blue Note',   symbol: '♭3'  },
-         4: { name: 'Major 3rd',              symbol: '3'   },
-         5: { name: 'Perfect 4th',            symbol: '4'   },
-         7: { name: 'Perfect 5th',            symbol: '5'   },
-         9: { name: 'Major 6th',              symbol: '6'   },
-        11: { name: 'Major 7th',              symbol: '7'   },
+         0: {name:'Root',                  symbol:'1'  },
+         2: {name:'Major 2nd',             symbol:'2'  },
+         3: {name:'Flat 3rd \u2014 Blue Note', symbol:'\u266d3' },
+         4: {name:'Major 3rd',             symbol:'3'  },
+         5: {name:'Perfect 4th',           symbol:'4'  },
+         7: {name:'Perfect 5th',           symbol:'5'  },
+         9: {name:'Major 6th',             symbol:'6'  },
+        11: {name:'Major 7th',             symbol:'7'  },
+      },
+    },
+    dorian: {
+      label: 'Dorian', blueLabel: '\u266a Blue Note (\u266d5)',
+      scale: [0,2,3,5,7,9,10], pentatonic: [0,3,5,7,10], blue: [6],
+      intervals: {
+         0: {name:'Root',                      symbol:'1'  },
+         2: {name:'Major 2nd',                 symbol:'2'  },
+         3: {name:'Minor 3rd',                 symbol:'\u266d3' },
+         5: {name:'Perfect 4th',               symbol:'4'  },
+         6: {name:'Flat 5th \u2014 Blue Note', symbol:'\u266d5' },
+         7: {name:'Perfect 5th',               symbol:'5'  },
+         9: {name:'Major 6th',                 symbol:'6'  },
+        10: {name:'Minor 7th',                 symbol:'\u266d7' },
       },
     },
   };
 
-  // ─── State ────────────────────────────────────────────────────
-  let currentRoot = 11; // B
-  let currentMode = 'minor';
+  const CHORD_DEFS = {
+    major: [
+      { roman: 'I',   type: 'maj', offsets: [0, 4, 7]  },
+      { roman: 'II',  type: 'min', offsets: [2, 5, 9]  },
+      { roman: 'III', type: 'min', offsets: [4, 7, 11] },
+      { roman: 'IV',  type: 'maj', offsets: [5, 9, 0]  },
+      { roman: 'V',   type: 'maj', offsets: [7, 11, 2] },
+      { roman: 'VI',  type: 'min', offsets: [9, 0, 4]  },
+      { roman: 'VII', type: 'dim', offsets: [11, 2, 5] },
+    ],
+    minor: [
+      { roman: 'I',   type: 'min', offsets: [0, 3, 7]  },
+      { roman: 'II',  type: 'dim', offsets: [2, 5, 8]  },
+      { roman: 'III', type: 'maj', offsets: [3, 7, 10] },
+      { roman: 'IV',  type: 'min', offsets: [5, 8, 0]  },
+      { roman: 'V',   type: 'min', offsets: [7, 10, 2] },
+      { roman: 'VI',  type: 'maj', offsets: [8, 0, 3]  },
+      { roman: 'VII', type: 'maj', offsets: [10, 2, 5] },
+    ],
+    dorian: [
+      { roman: 'I',   type: 'min', offsets: [0, 3, 7]  },
+      { roman: 'II',  type: 'min', offsets: [2, 5, 9]  },
+      { roman: 'III', type: 'maj', offsets: [3, 7, 10] },
+      { roman: 'IV',  type: 'maj', offsets: [5, 9, 0]  },
+      { roman: 'V',   type: 'min', offsets: [7, 10, 2] },
+      { roman: 'VI',  type: 'dim', offsets: [9, 0, 3]  },
+      { roman: 'VII', type: 'maj', offsets: [10, 2, 5] },
+    ],
+  };
 
-  // ─── SVG layout ───────────────────────────────────────────────
+  const CHORD_COLORS = ['#FF69B4', '#FFD700', '#00CC77', '#00BBFF'];
+
+  // ── Themes ─────────────────────────────────────────────────────────────────
+  const THEMES = {
+    basic: {
+      label: 'Basic', icon: '\u25C8',
+      css: {
+        '--bg': '#1A1A2E', '--sidebar-bg': '#10102A',
+        '--sidebar-border': 'rgba(255,255,255,0.06)',
+        '--btn-bg': '#1C1C38', '--btn-bg-sharp': '#141428',
+        '--btn-hover-bg': '#26264A',
+        '--btn-active-bg': '#2E2000', '--btn-active-color': '#FFD700',
+        '--btn-active-border': '#FFD700',
+        '--mode-active-bg': '#0E2240', '--mode-active-color': '#4A90E2',
+        '--mode-active-border': '#4A90E2',
+        '--title-color': '#FFD700', '--title-glow': 'rgba(255,215,0,.4)',
+        '--subtitle-color': '#8888AA', '--text-color': '#CCCCDD',
+        '--label-color': '#4A4A88', '--divider': 'rgba(255,255,255,.06)',
+        '--chord-btn-bg': '#1C1C38', '--chord-btn-active-bg': '#161630',
+        '--chord-roman-color': '#6666AA', '--chord-name-color': '#AAAACC',
+        '--chord-name-active-color': '#DDDDEE', '--chord-hint-color': '#444466',
+        '--tt-bg': 'rgba(14,14,36,.97)', '--tt-border': 'rgba(255,215,0,.3)',
+      },
+      svg: {
+        fbFill: '#3D2B1F',
+        openFill: '#2E2E38',
+        dotFill: '#6A4A3A',
+        wireFill: '#C8A878',
+        nutFill: '#E8D5B0',
+        strFill: '#C8C8D8',
+        fretLbl: '#888899',
+        strLbl:  '#9999BB',
+      },
+    },
+
+    elven: {
+      label: 'Elven', icon: '\uD83C\uDF3F',
+      css: {
+        '--bg': '#070F07', '--sidebar-bg': '#060D06',
+        '--sidebar-border': 'rgba(80,160,60,0.12)',
+        '--btn-bg': '#0D1F0D', '--btn-bg-sharp': '#081408',
+        '--btn-hover-bg': '#142814',
+        '--btn-active-bg': '#1A3A08', '--btn-active-color': '#A8E060',
+        '--btn-active-border': '#6AB830',
+        '--mode-active-bg': '#0A2A1A', '--mode-active-color': '#50C890',
+        '--mode-active-border': '#2A9060',
+        '--title-color': '#A8D860', '--title-glow': 'rgba(120,200,60,.45)',
+        '--subtitle-color': '#507840', '--text-color': '#B0CC90',
+        '--label-color': '#3A6028', '--divider': 'rgba(80,140,40,.15)',
+        '--chord-btn-bg': '#0D1F0D', '--chord-btn-active-bg': '#0A1A0A',
+        '--chord-roman-color': '#3A7030', '--chord-name-color': '#7AAA60',
+        '--chord-name-active-color': '#AADA80', '--chord-hint-color': '#2A4820',
+        '--tt-bg': 'rgba(6,14,4,.97)', '--tt-border': 'rgba(100,180,50,.4)',
+      },
+      svg: {
+        fbFill: null,   // uses gradient 'elven-grad'
+        openFill: '#252A22',
+        dotFill: '#3A8028',
+        wireFill: '#6A9448',
+        nutFill: '#D4C880',
+        strFill: '#90B878',
+        fretLbl: '#607848',
+        strLbl:  '#789060',
+      },
+    },
+
+    forge: {
+      label: 'Forge', icon: '\uD83D\uDD25',
+      css: {
+        '--bg': '#0A0500', '--sidebar-bg': '#070200',
+        '--sidebar-border': 'rgba(180,60,0,0.15)',
+        '--btn-bg': '#1A0A00', '--btn-bg-sharp': '#110600',
+        '--btn-hover-bg': '#2A1200',
+        '--btn-active-bg': '#3A1400', '--btn-active-color': '#FF8840',
+        '--btn-active-border': '#CC5500',
+        '--mode-active-bg': '#2A0A00', '--mode-active-color': '#FF6020',
+        '--mode-active-border': '#CC4000',
+        '--title-color': '#FF6020', '--title-glow': 'rgba(255,80,0,.5)',
+        '--subtitle-color': '#805030', '--text-color': '#C08060',
+        '--label-color': '#704020', '--divider': 'rgba(140,50,0,.2)',
+        '--chord-btn-bg': '#1A0A00', '--chord-btn-active-bg': '#120600',
+        '--chord-roman-color': '#703020', '--chord-name-color': '#A06040',
+        '--chord-name-active-color': '#D09060', '--chord-hint-color': '#502010',
+        '--tt-bg': 'rgba(10,4,0,.97)', '--tt-border': 'rgba(200,80,0,.4)',
+      },
+      svg: {
+        fbFill: null,   // uses gradient 'forge-grad'
+        openFill: '#252018',
+        dotFill: '#CC4400',
+        wireFill: '#706050',
+        nutFill: '#505050',
+        strFill: '#A0A0B0',
+        fretLbl: '#806040',
+        strLbl:  '#A07050',
+      },
+    },
+  };
+
+  // Fretboard constants
   const LEFT   = 60;
   const TOP    = 40;
-  const FB_W   = 1020;
+  const FB_W   = 1248;
   const FB_H   = 180;
-  const FRET_W = FB_W / 13;
-  const STR_SP = FB_H / 5;   // 36 px
+  const FRET_W = FB_W / 16;
+  const STR_SP = FB_H / 5;
   const R      = 13;
-  const NS     = 'http://www.w3.org/2000/svg';
 
-  function svgEl(tag, attrs, parent) {
-    const e = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    if (parent) parent.appendChild(e);
-    return e;
-  }
-
-  function svgTxt(str, attrs, parent) {
-    const e = svgEl('text', attrs, parent);
-    e.textContent = str;
-    return e;
-  }
-
-  function getX(fret)  { return LEFT + FRET_W * (fret + 0.5); }
-  function getY(si)    { return TOP  + (5 - si) * STR_SP; }   // si 0=low E → bottom
-
-  // ─── Build static fretboard elements (rendered once) ──────────
-  const svg = document.getElementById('fretboard');
-
-  // Glow filter
-  const defs   = svgEl('defs', {}, svg);
-  const filter = svgEl('filter', { id:'glow', x:'-40%', y:'-40%', width:'180%', height:'180%' }, defs);
-  svgEl('feGaussianBlur', { stdDeviation:'3.5', result:'blur' }, filter);
-  const merge  = svgEl('feMerge', {}, filter);
-  svgEl('feMergeNode', { in:'blur'          }, merge);
-  svgEl('feMergeNode', { in:'SourceGraphic' }, merge);
-
-  // Fretboard background
-  svgEl('rect', { x:LEFT, y:TOP, width:FB_W, height:FB_H, fill:'#3D2B1F', rx:'4' }, svg);
-
-  // Fret position dots (below fretboard)
-  const dotY = TOP + FB_H + 22;
-  for (const f of [3,5,7,9])
-    svgEl('circle', { cx:getX(f), cy:dotY, r:7, fill:'#6A4A3A' }, svg);
-  svgEl('circle', { cx:getX(12)-8, cy:dotY, r:7, fill:'#6A4A3A' }, svg);
-  svgEl('circle', { cx:getX(12)+8, cy:dotY, r:7, fill:'#6A4A3A' }, svg);
-
-  // Fret wires
-  for (let f = 1; f <= 12; f++)
-    svgEl('line', { x1:LEFT+FRET_W*f, y1:TOP, x2:LEFT+FRET_W*f, y2:TOP+FB_H,
-      stroke:'#C8A878', 'stroke-width': f===12 ? 2.5 : 1.5 }, svg);
-
-  // Nut
-  svgEl('rect', { x:LEFT, y:TOP, width:7, height:FB_H, fill:'#E8D5B0', rx:'2' }, svg);
-
-  // Strings (varying thickness: heavy low E → thin high e)
-  const strWidths = [3.0, 2.5, 2.0, 1.5, 1.2, 0.9];
-  for (let s = 0; s < 6; s++)
-    svgEl('line', { x1:LEFT, y1:getY(s), x2:LEFT+FB_W, y2:getY(s),
-      stroke:'#C8C8D8', 'stroke-width':strWidths[s] }, svg);
-
-  // Fret number labels
-  for (let f = 0; f <= 12; f++)
-    svgTxt(f===0 ? 'Open' : String(f), {
-      x:getX(f), y:TOP-12, 'text-anchor':'middle', 'dominant-baseline':'auto',
-      fill:'#888899', 'font-size': f===0 ? '10':'11', 'font-family':'inherit',
-    }, svg);
-
-  // String name labels
-  for (let s = 0; s < 6; s++)
-    svgTxt(STRING_NAMES[s], {
-      x:LEFT-14, y:getY(s), 'text-anchor':'middle', 'dominant-baseline':'middle',
-      fill:'#9999BB', 'font-size':'12', 'font-family':'inherit',
-    }, svg);
-
-  // Notes layer — cleared and redrawn on every key/mode change
-  const notesLayer = svgEl('g', { id:'notes-layer' }, svg);
-
-  // ─── Dynamic note rendering ────────────────────────────────────
-  function buildSets(root, mode) {
-    const def = SCALE_DEFS[mode];
-    const abs = (arr) => new Set(arr.map(i => (root + i) % 12));
-    return { scale: abs(def.scale), pentatonic: abs(def.pentatonic), blue: abs(def.blue) };
-  }
+  function getX(fret) { return LEFT + FRET_W * (fret + 0.5); }
+  function getY(si)   { return TOP  + (5 - si) * STR_SP; }
 
   function getInterval(semitone, root, mode) {
     return SCALE_DEFS[mode].intervals[(semitone - root + 12) % 12];
   }
 
-  function getNoteColor(isRoot, inPentatonic) {
-    if (isRoot)       return '#FFD700';
-    if (inPentatonic) return '#4A90E2';
-    return '#B0C4DE';
+  // State
+  let currentRoot  = 11;
+  let currentMode  = 'minor';
+  let currentTheme = 'basic';
+  let activeChords  = []; // [{chordIdx, colorIdx}], max 4 entries
+  let chordMode     = 'rings';  // 'rings' | 'sequence'
+  let chordSequence = [];       // ordered array of chordIdx (repeats allowed)
+  let seqPlaying    = false;
+  let seqBPM        = 80;
+  let seqStep       = 0;
+  let seqTimerId    = null;
+
+  function getNextColorIdx() {
+    const used = new Set(activeChords.map(ac => ac.colorIdx));
+    for (let i = 0; i < 4; i++) if (!used.has(i)) return i;
+    return -1;
   }
 
-  // ─── Touch tap detection (passive — doesn't block fret scrolling) ─
-  let touchStartX = 0, touchStartY = 0, touchTimer = null;
-  const TAP_MAX_DRIFT = 10; // px — beyond this it's a scroll, not a tap
-
-  function addTouchTap(el, onTap) {
-    el.addEventListener('touchstart', e => {
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    }, { passive: true });
-
-    el.addEventListener('touchend', e => {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) <= TAP_MAX_DRIFT && Math.abs(dy) <= TAP_MAX_DRIFT)
-        onTap(e.changedTouches[0]);
-    }, { passive: true });
+  function getChordNotes(chordIdx, root, mode) {
+    return new Set(CHORD_DEFS[mode][chordIdx].offsets.map(o => (root + o) % 12));
   }
 
-  function drawNotes(root, mode) {
-    // Clear previous notes
-    notesLayer.textContent = '';
+  // Build SVG
+  const svg = document.getElementById('fretboard');
 
-    const sets = buildSets(root, mode);
+  // Defs: glow filter (persistent)
+  const defs = svgEl('defs', {}, svg);
+  const glowFilter = svgEl('filter', { id: 'glow', x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
+  svgEl('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: '3.5', result: 'blur' }, glowFilter);
+  const glowMerge = svgEl('feMerge', {}, glowFilter);
+  svgEl('feMergeNode', { in: 'blur' }, glowMerge);
+  svgEl('feMergeNode', { in: 'SourceGraphic' }, glowMerge);
 
-    for (let s = 0; s < 6; s++) {
-      for (let f = 0; f <= 12; f++) {
-        const semitone    = (OPEN_STRINGS[s] + f) % 12;
-        const inScale     = sets.scale.has(semitone);
-        const inPentatonic= sets.pentatonic.has(semitone);
-        const isBlueNote  = sets.blue.has(semitone);
-        const isRoot      = semitone === root;
+  // Static layer — redrawn on every theme change
+  const staticLayer = svgEl('g', { id: 'static-layer' }, svg);
 
-        if (!inScale && !isBlueNote) continue;
+  // Notes layer
+  const notesLayer = svgEl('g', { id: 'notes-layer' }, svg);
 
-        const noteName = NOTE_NAMES[semitone];
-        const interval = getInterval(semitone, root, mode);
-        const cx = getX(f);
-        const cy = getY(s);
+  // Chord rings layer — on top of notes, fill:none so dots are not obscured
+  const chordRingsLayer = svgEl('g', { id: 'chord-rings-layer' }, svg);
 
-        const g = svgEl('g', { class:'note-group', style:'cursor:pointer' }, notesLayer);
+  // ── drawFretboard ──────────────────────────────────────────────────────────
+  function drawFretboard() {
+    staticLayer.textContent = '';
+    const t    = THEMES[currentTheme].svg;
+    const dotY = TOP + FB_H + 22;
+    const STRING_WIDTHS = [3.0, 2.5, 2.0, 1.5, 1.2, 0.9];
 
-        if (isBlueNote) {
-          // ── Diamond + ♪ icon ────────────────────────────────
-          const d   = R + 2;
-          const pts = (r) => `${cx},${cy-r} ${cx+r},${cy} ${cx},${cy+r} ${cx-r},${cy}`;
-
-          const diamond = svgEl('polygon', {
-            points: pts(d), fill:'#C850C0', stroke:'#7B0D8A', 'stroke-width':'2',
-          }, g);
-
-          svgTxt('♪', {
-            x:cx, y:cy-4, 'text-anchor':'middle', 'dominant-baseline':'middle',
-            fill:'#FFE0FF', 'font-size':'9', 'font-family':'inherit', 'pointer-events':'none',
-          }, g);
-
-          svgTxt(noteName, {
-            x:cx, y:cy+5, 'text-anchor':'middle', 'dominant-baseline':'middle',
-            fill:'#FFFFFF', 'font-size': noteName.length>1?'8':'9',
-            'font-weight':'700', 'font-family':'inherit', 'pointer-events':'none',
-          }, g);
-
-          g.addEventListener('mouseenter', e => {
-            diamond.setAttribute('points', pts(d+3));
-            diamond.setAttribute('filter', 'url(#glow)');
-            showTooltip(e, noteName, interval.name, interval.symbol);
-          });
-          g.addEventListener('mousemove',  moveTooltip);
-          g.addEventListener('mouseleave', () => {
-            diamond.setAttribute('points', pts(d));
-            diamond.removeAttribute('filter');
-            hideTooltip();
-          });
-          addTouchTap(g, touch => {
-            diamond.setAttribute('points', pts(d+3));
-            diamond.setAttribute('filter', 'url(#glow)');
-            setTimeout(() => { diamond.setAttribute('points', pts(d)); diamond.removeAttribute('filter'); }, 300);
-            showTooltipTouch(touch.clientX, touch.clientY, noteName, interval.name, interval.symbol);
-          });
-
-        } else {
-          // ── Circle ──────────────────────────────────────────
-          const strokeColor = isRoot ? '#AA8800' : (inPentatonic ? '#1A5CAA' : '#7890A8');
-          const circle = svgEl('circle', {
-            cx, cy, r:R,
-            fill: getNoteColor(isRoot, inPentatonic),
-            stroke: strokeColor, 'stroke-width':'2',
-          }, g);
-
-          svgTxt(noteName, {
-            x:cx, y:cy, 'text-anchor':'middle', 'dominant-baseline':'middle',
-            fill: isRoot ? '#1A1A00' : '#FFFFFF',
-            'font-size': noteName.length>1 ? '9':'11',
-            'font-weight':'700', 'font-family':'inherit', 'pointer-events':'none',
-          }, g);
-
-          g.addEventListener('mouseenter', e => {
-            circle.setAttribute('r', R+3);
-            circle.setAttribute('filter', 'url(#glow)');
-            showTooltip(e, noteName, interval.name, interval.symbol);
-          });
-          g.addEventListener('mousemove',  moveTooltip);
-          g.addEventListener('mouseleave', () => {
-            circle.setAttribute('r', R);
-            circle.removeAttribute('filter');
-            hideTooltip();
-          });
-          addTouchTap(g, touch => {
-            circle.setAttribute('r', R+3);
-            circle.setAttribute('filter', 'url(#glow)');
-            setTimeout(() => { circle.setAttribute('r', R); circle.removeAttribute('filter'); }, 300);
-            showTooltipTouch(touch.clientX, touch.clientY, noteName, interval.name, interval.symbol);
-          });
-        }
+    // Gradient / filter defs — created once per theme, skip if already present
+    if (currentTheme === 'elven' && !svg.querySelector('#elven-grad')) {
+      const g = svgEl('linearGradient', {
+        id: 'elven-grad', x1: '0', y1: '0', x2: '0', y2: '1',
+        gradientUnits: 'objectBoundingBox',
+      }, defs);
+      svgEl('stop', { offset: '0%',   'stop-color': '#243A14' }, g);
+      svgEl('stop', { offset: '100%', 'stop-color': '#2E5020' }, g);
+    }
+    if (currentTheme === 'forge') {
+      if (!svg.querySelector('#forge-grad')) {
+        const g = svgEl('radialGradient', {
+          id: 'forge-grad', cx: '0.5', cy: '0.5', r: '0.5',
+          gradientUnits: 'objectBoundingBox',
+        }, defs);
+        svgEl('stop', { offset: '0%',   'stop-color': '#1A0A00' }, g);
+        svgEl('stop', { offset: '100%', 'stop-color': '#2A1400' }, g);
+      }
+      if (!svg.querySelector('#ember-glow')) {
+        const ef = svgEl('filter', {
+          id: 'ember-glow', x: '-50%', y: '-50%', width: '200%', height: '200%',
+        }, defs);
+        svgEl('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: '4', result: 'blur' }, ef);
+        const em = svgEl('feMerge', {}, ef);
+        svgEl('feMergeNode', { in: 'blur' }, em);
+        svgEl('feMergeNode', { in: 'SourceGraphic' }, em);
       }
     }
+
+    // Background rect
+    const fbFill = t.fbFill !== null
+      ? t.fbFill
+      : (currentTheme === 'elven' ? 'url(#elven-grad)' : 'url(#forge-grad)');
+    svgEl('rect', { x: LEFT, y: TOP, width: FB_W, height: FB_H, fill: fbFill, rx: 4 }, staticLayer);
+
+    // Open bar: distinct grey column
+    svgEl('rect', { x: LEFT, y: TOP, width: FRET_W, height: FB_H, fill: t.openFill, rx: 4 }, staticLayer);
+
+    // Position dots / Elven flowers
+    const MARKER_FRETS = [3, 5, 7, 9];
+    if (currentTheme === 'elven') {
+      MARKER_FRETS.forEach(fret => drawElvenFlower(getX(fret), dotY));
+      const x12 = getX(12);
+      drawElvenFlower(x12 - 8, dotY);
+      drawElvenFlower(x12 + 8, dotY);
+      drawElvenFlower(getX(15), dotY);
+    } else {
+      const useEmberGlow = currentTheme === 'forge';
+      MARKER_FRETS.forEach(fret => {
+        const a = { cx: getX(fret), cy: dotY, r: 7, fill: t.dotFill };
+        if (useEmberGlow) a.filter = 'url(#ember-glow)';
+        svgEl('circle', a, staticLayer);
+      });
+      const x12 = getX(12);
+      [x12 - 8, x12 + 8].forEach(cx => {
+        const a = { cx, cy: dotY, r: 7, fill: t.dotFill };
+        if (useEmberGlow) a.filter = 'url(#ember-glow)';
+        svgEl('circle', a, staticLayer);
+      });
+      const a15 = { cx: getX(15), cy: dotY, r: 7, fill: t.dotFill };
+      if (useEmberGlow) a15.filter = 'url(#ember-glow)';
+      svgEl('circle', a15, staticLayer);
+    }
+
+    // Fret wires 1–15
+    for (let f = 1; f <= 15; f++) {
+      const fx = LEFT + FRET_W * f;
+      svgEl('line', {
+        x1: fx, y1: TOP, x2: fx, y2: TOP + FB_H,
+        stroke: t.wireFill,
+        'stroke-width': f === 1 ? 4 : f === 12 ? 2.5 : 1.5,
+      }, staticLayer);
+    }
+
+    // Nut
+    svgEl('rect', { x: LEFT, y: TOP, width: 7, height: FB_H, fill: t.nutFill, rx: 2 }, staticLayer);
+
+    // String lines
+    for (let si = 0; si < 6; si++) {
+      const sy = getY(si);
+      svgEl('line', {
+        x1: LEFT, y1: sy, x2: LEFT + FB_W, y2: sy,
+        stroke: t.strFill,
+        'stroke-width': STRING_WIDTHS[si],
+      }, staticLayer);
+    }
+
+    // Fret labels above
+    for (let f = 0; f <= 15; f++) {
+      const label = f === 0 ? 'Open' : String(f);
+      svgTxt(label, {
+        x: getX(f), y: TOP - 12,
+        'text-anchor': 'middle',
+        'font-family': 'inherit',
+        'font-size': 10,
+        fill: t.fretLbl,
+      }, staticLayer);
+    }
+
+    // String name labels
+    for (let si = 0; si < 6; si++) {
+      svgTxt(STRING_NAMES[si], {
+        x: LEFT - 14,
+        y: getY(si) + 4,
+        'text-anchor': 'middle',
+        'font-family': 'inherit',
+        'font-size': 11,
+        fill: t.strLbl,
+      }, staticLayer);
+    }
+
+    // Theme-specific decorations
+    if (currentTheme === 'elven') drawElvenGrass();
+    else if (currentTheme === 'forge') drawForgeCracks();
   }
 
-  // ─── Update page title and blue-note legend label ──────────────
-  function updateMeta(root, mode) {
-    document.getElementById('scale-title').textContent =
-      `${NOTE_NAMES[root]} ${SCALE_DEFS[mode].label}`;
-    document.getElementById('blue-note-label').textContent =
-      SCALE_DEFS[mode].blueLabel;
+  // Elven: flower at position-dot location
+  function drawElvenFlower(cx, cy) {
+    for (let p = 0; p < 6; p++) {
+      svgEl('ellipse', {
+        cx: cx,
+        cy: cy - 5,
+        rx: 2.5,
+        ry: 3.5,
+        fill: '#6AB840',
+        opacity: '0.85',
+        transform: `rotate(${p * 60}, ${cx}, ${cy})`,
+      }, staticLayer);
+    }
+    svgEl('circle', { cx, cy, r: '2.5', fill: '#E0C840' }, staticLayer);
   }
 
-  // ─── Sidebar – key selection ───────────────────────────────────
-  document.getElementById('note-grid').addEventListener('click', e => {
-    const btn = e.target.closest('.note-btn');
-    if (!btn) return;
-    currentRoot = parseInt(btn.dataset.semi, 10);
-    document.querySelectorAll('.note-btn').forEach(b =>
-      b.classList.toggle('active', b === btn));
-    updateMeta(currentRoot, currentMode);
+  // Elven: grass blades along the bottom edge of the fretboard
+  function drawElvenGrass() {
+    // [xOffset from LEFT, width, height]
+    const blades = [
+      [18, 2, 8],  [62, 3, 12], [118, 2, 7],  [185, 3, 10], [244, 2, 9],
+      [302, 3, 13], [378, 2, 8], [448, 3, 11], [532, 2, 7],  [618, 3, 14],
+      [698, 2, 9],  [778, 3, 11],[862, 2, 8],  [948, 3, 12], [1048, 2, 7],
+      [1148, 3, 10],[1218, 2, 8],
+    ];
+    blades.forEach(([xOff, w, h]) => {
+      svgEl('rect', {
+        x: LEFT + xOff,
+        y: TOP + FB_H - h,
+        width: w, height: h,
+        fill: '#5A8A3A',
+        opacity: '0.7',
+      }, staticLayer);
+    });
+  }
+
+  // Forge: decorative crack lines across the fretboard
+  function drawForgeCracks() {
+    const cracks = [
+      'M 148 62 l 9 6 l -4 5 l 8 4',
+      'M 395 118 l -7 9 l 5 4 l -8 7',
+      'M 698 78 l 11 7 l -3 6 l 9 5',
+      'M 945 138 l -8 10 l 6 3 l -7 8',
+      'M 1148 68 l 7 9 l -5 4 l 6 7',
+    ];
+    cracks.forEach(d => {
+      svgEl('path', {
+        d,
+        stroke: '#1A1000',
+        'stroke-width': '1',
+        fill: 'none',
+        opacity: '0.55',
+      }, staticLayer);
+    });
+  }
+
+  // ── applyTheme ─────────────────────────────────────────────────────────────
+  function applyTheme(id) {
+    currentTheme = id;
+    activeChords  = [];
+
+    const root = document.documentElement;
+    // Remove all theme tokens first (clean slate)
+    for (const theme of Object.values(THEMES))
+      for (const k of Object.keys(theme.css)) root.style.removeProperty(k);
+    // Apply new theme tokens
+    for (const [k, v] of Object.entries(THEMES[id].css)) root.style.setProperty(k, v);
+
+    // Re-render SVG
+    drawFretboard();
     drawNotes(currentRoot, currentMode);
-  });
+    buildChordList();
 
-  // ─── Sidebar – mode selection ──────────────────────────────────
-  document.getElementById('mode-group').addEventListener('click', e => {
-    const btn = e.target.closest('.mode-btn');
-    if (!btn) return;
-    currentMode = btn.dataset.mode;
-    document.querySelectorAll('.mode-btn').forEach(b =>
-      b.classList.toggle('active', b === btn));
-    updateMeta(currentRoot, currentMode);
-    drawNotes(currentRoot, currentMode);
-  });
+    // Update active button
+    document.querySelectorAll('.theme-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.theme === id));
+  }
 
-  // ─── Initial render ────────────────────────────────────────────
-  drawNotes(currentRoot, currentMode);
-
-  // ─── Tooltip ──────────────────────────────────────────────────
+  // Tooltip
   const tooltip    = document.getElementById('tooltip');
   const ttNote     = document.getElementById('tt-note');
   const ttInterval = document.getElementById('tt-interval');
   const ttSymbol   = document.getElementById('tt-symbol');
 
-  function showTooltip(e, noteName, intervalName, symbol) {
+  function showTooltip(e, noteName, iName, sym) {
     ttNote.textContent     = noteName;
-    ttInterval.textContent = intervalName;
-    ttSymbol.textContent   = symbol;
+    ttInterval.textContent = iName;
+    ttSymbol.textContent   = sym;
     tooltip.style.display  = 'block';
     moveTooltip(e);
   }
 
   function moveTooltip(e) {
     const pad = 16;
+    const tw  = tooltip.offsetWidth  || 130;
+    const th  = tooltip.offsetHeight || 80;
     let x = e.clientX + 14;
     let y = e.clientY;
-    const tw = tooltip.offsetWidth  || 130;
-    const th = tooltip.offsetHeight || 80;
-    if (x + tw > window.innerWidth  - pad) x = e.clientX - tw - 14;
-    if (y - th/2 < pad)                    y = pad + th/2;
-    if (y + th/2 > window.innerHeight-pad) y = window.innerHeight - pad - th/2;
+    if (x + tw > window.innerWidth - pad)      x = e.clientX - tw - 14;
+    if (y - th / 2 < pad)                      y = pad + th / 2;
+    if (y + th / 2 > window.innerHeight - pad) y = window.innerHeight - pad - th / 2;
     tooltip.style.left = x + 'px';
-    tooltip.style.top  = (y - th/2) + 'px';
+    tooltip.style.top  = (y - th / 2) + 'px';
   }
 
   function hideTooltip() { tooltip.style.display = 'none'; }
 
-  // Touch tooltip — appears above tapped note, auto-dismisses after 2.5 s
-  function showTooltipTouch(clientX, clientY, noteName, intervalName, symbol) {
-    clearTimeout(touchTimer);
-    ttNote.textContent     = noteName;
-    ttInterval.textContent = intervalName;
-    ttSymbol.textContent   = symbol;
-    tooltip.style.display  = 'block';
+  // Which legend categories are currently visible (all on by default)
+  const typeVisible = { root: true, penta: true, scale: true, blue: true };
 
-    const tw  = tooltip.offsetWidth  || 140;
-    const th  = tooltip.offsetHeight || 85;
-    const pad = 12;
+  // Colors for each category tier
+  const CAT_COLORS = {
+    root:  { fill: '#FFD700', stroke: '#AA8800', textFill: '#1A1A00' },
+    penta: { fill: '#4A90E2', stroke: '#1A5CAA', textFill: '#FFFFFF' },
+    scale: { fill: '#B0C4DE', stroke: '#7890A8', textFill: '#FFFFFF' },
+  };
 
-    let x = clientX - tw / 2;
-    let y = clientY - th - 24;
+  function updateNoteVisibility() {
+    notesLayer.querySelectorAll('.note-group').forEach(g => {
+      const cats      = g.dataset.cats.split(' ');
+      const activeCat = cats.find(c => typeVisible[c]);
 
-    // Clamp horizontally
-    x = Math.max(pad, Math.min(x, window.innerWidth - tw - pad));
-    // If too close to top, show below instead
-    if (y < pad) y = clientY + 24;
+      if (!activeCat) { g.style.display = 'none'; return; }
+      g.style.display = '';
 
-    tooltip.style.left = x + 'px';
-    tooltip.style.top  = y + 'px';
-
-    touchTimer = setTimeout(hideTooltip, 2500);
+      if (activeCat !== 'blue') {
+        const col    = CAT_COLORS[activeCat];
+        const circle = g.querySelector('circle');
+        const label  = g.querySelector('text');
+        if (circle) {
+          circle.setAttribute('fill',   col.fill);
+          circle.setAttribute('stroke', col.stroke);
+        }
+        if (label) label.setAttribute('fill', col.textFill);
+      }
+    });
   }
 
-  // Dismiss tooltip when tapping anywhere outside a note
-  document.addEventListener('touchstart', e => {
-    if (!e.target.closest('.note-group')) {
-      clearTimeout(touchTimer);
-      hideTooltip();
+  // ─── Guitar Audio ──────────────────────────────────────────────────────────
+  let audioCtx = null;
+  const OPEN_MIDI = [40, 45, 50, 55, 59, 64]; // E2 A2 D3 G3 B3 E4
+
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playNoteFreq(freq, delayMs) {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime + (delayMs || 0) / 1000;
+
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.setValueAtTime(freq * 10, now);
+    tone.frequency.exponentialRampToValueAtTime(freq * 2.5, now + 0.3);
+    tone.Q.value = 0.5;
+    tone.connect(ctx.destination);
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(0.8,   now + 0.003);
+    master.gain.exponentialRampToValueAtTime(0.4,   now + 0.04);
+    master.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
+    master.connect(tone);
+
+    [
+      { mult: 1, amp: 1.00, stop: 2.1 },
+      { mult: 2, amp: 0.50, stop: 1.3 },
+      { mult: 3, amp: 0.25, stop: 0.8 },
+      { mult: 4, amp: 0.10, stop: 0.5 },
+      { mult: 5, amp: 0.04, stop: 0.3 },
+    ].forEach(({ mult, amp, stop }) => {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq * mult;
+      gain.gain.value = amp;
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(now);
+      osc.stop(now + stop);
+    });
+  }
+
+  function playGuitarNote(stringIdx, fret) {
+    playNoteFreq(440 * Math.pow(2, (OPEN_MIDI[stringIdx] + fret - 69) / 12), 0);
+  }
+
+  // Voice a chord ascending from E2, returns array of MIDI note numbers
+  function voiceChord(chordIdx) {
+    const def = CHORD_DEFS[currentMode][chordIdx];
+    const semitones = def.offsets.map(o => (currentRoot + o) % 12);
+    let current = 40; // E2
+    return semitones.map(sem => {
+      const diff = ((sem - current % 12) + 12) % 12;
+      current += diff || 12;
+      return current;
+    });
+  }
+
+  function playChord(chordIdx) {
+    voiceChord(chordIdx).forEach((midi, i) => {
+      playNoteFreq(440 * Math.pow(2, (midi - 69) / 12), i * 35);
+    });
+  }
+
+  // drawNotes
+  function drawNotes(root, mode) {
+    notesLayer.textContent = '';
+
+    const def        = SCALE_DEFS[mode];
+    const scale      = new Set(def.scale.map(i => (root + i) % 12));
+    const pentatonic = new Set(def.pentatonic.map(i => (root + i) % 12));
+    const blue       = new Set(def.blue.map(i => (root + i) % 12));
+
+    for (let si = 0; si < 6; si++) {
+      for (let f = 0; f <= 15; f++) {
+        const semitone     = (OPEN_STRINGS[si] + f) % 12;
+        const inScale      = scale.has(semitone);
+        const inPentatonic = pentatonic.has(semitone);
+        const isBlueNote   = blue.has(semitone);
+        const isRoot       = semitone === root;
+
+        if (!inScale && !isBlueNote) continue;
+
+        let typeClass, dataCats;
+        if (isBlueNote)        { typeClass = 'note-blue';  dataCats = 'blue'; }
+        else if (isRoot)       { typeClass = 'note-root';  dataCats = 'root penta scale'; }
+        else if (inPentatonic) { typeClass = 'note-penta'; dataCats = 'penta scale'; }
+        else                   { typeClass = 'note-scale'; dataCats = 'scale'; }
+
+        const cx       = getX(f);
+        const cy       = getY(si);
+        const noteName = NOTE_NAMES[semitone];
+        const iv       = getInterval(semitone, root, mode);
+        const iName    = iv ? iv.name   : '';
+        const sym      = iv ? iv.symbol : '';
+
+        const g = svgEl('g', { class: `note-group ${typeClass}`, 'data-cats': dataCats, style: 'cursor:pointer' }, notesLayer);
+
+        if (isBlueNote) {
+          const d   = R + 2;
+          const pts = `${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`;
+          const poly = svgEl('polygon', {
+            points: pts,
+            fill: '#C850C0',
+            stroke: '#7B0D8A',
+            'stroke-width': 2,
+          }, g);
+
+          svgTxt('\u266a', {
+            x: cx, y: cy - 4,
+            'text-anchor': 'middle',
+            'dominant-baseline': 'middle',
+            fill: '#FFE0FF',
+            'font-size': 9,
+            'font-family': 'inherit',
+          }, g);
+
+          svgTxt(noteName, {
+            x: cx, y: cy + 5,
+            'text-anchor': 'middle',
+            'dominant-baseline': 'middle',
+            fill: '#FFF',
+            'font-size': noteName.length > 1 ? 8 : 9,
+            'font-weight': 700,
+            'font-family': 'inherit',
+          }, g);
+
+          g.addEventListener('mouseenter', () => {
+            const nd = R + 2 + 3;
+            poly.setAttribute('points', `${cx},${cy - nd} ${cx + nd},${cy} ${cx},${cy + nd} ${cx - nd},${cy}`);
+            poly.setAttribute('filter', 'url(#glow)');
+          });
+          g.addEventListener('mouseleave', () => {
+            poly.setAttribute('points', pts);
+            poly.removeAttribute('filter');
+          });
+          g.addEventListener('click', () => playGuitarNote(si, f));
+
+        } else {
+          let fill, stroke;
+          if (isRoot)            { fill = '#FFD700'; stroke = '#AA8800'; }
+          else if (inPentatonic) { fill = '#4A90E2'; stroke = '#1A5CAA'; }
+          else                   { fill = '#B0C4DE'; stroke = '#7890A8'; }
+
+          const circle = svgEl('circle', {
+            cx, cy, r: R,
+            fill, stroke,
+            'stroke-width': 1.5,
+          }, g);
+
+          svgTxt(noteName, {
+            x: cx, y: cy,
+            'text-anchor': 'middle',
+            'dominant-baseline': 'central',
+            fill: isRoot ? '#1A1A00' : '#FFF',
+            'font-size': noteName.length > 1 ? 9 : 11,
+            'font-weight': 700,
+            'font-family': 'inherit',
+          }, g);
+
+          g.addEventListener('mouseenter', () => {
+            circle.setAttribute('r', R + 3);
+            circle.setAttribute('filter', 'url(#glow)');
+          });
+          g.addEventListener('mouseleave', () => {
+            circle.setAttribute('r', R);
+            circle.removeAttribute('filter');
+          });
+          g.addEventListener('click', () => playGuitarNote(si, f));
+        }
+      }
     }
-  }, { passive: true });
+    updateNoteVisibility();
+    drawChordRings();
+  }
+
+  // updateMeta
+  function updateMeta(root, mode) {
+    document.getElementById('scale-title').textContent = `${NOTE_NAMES[root]} ${SCALE_DEFS[mode].label}`;
+    document.getElementById('blue-note-label').textContent = SCALE_DEFS[mode].blueLabel;
+  }
+
+  // Draw arc-segment rings around notes belonging to active chords
+  function drawChordRings() {
+    chordRingsLayer.textContent = '';
+    if (activeChords.length === 0) return;
+
+    const R_ring = R + 6;
+    const C = 2 * Math.PI * R_ring;
+
+    for (let si = 0; si < 6; si++) {
+      for (let f = 0; f <= 15; f++) {
+        const semitone = (OPEN_STRINGS[si] + f) % 12;
+        const matching = activeChords.filter(ac =>
+          getChordNotes(ac.chordIdx, currentRoot, currentMode).has(semitone)
+        );
+        if (matching.length === 0) continue;
+
+        const cx = getX(f);
+        const cy = getY(si);
+        const M  = matching.length;
+        const segLen = C / M;
+
+        matching.forEach((ac, k) => {
+          const startAngle = -90 + (k / M) * 360;
+          svgEl('circle', {
+            cx, cy,
+            r: R_ring,
+            fill: 'none',
+            stroke: CHORD_COLORS[ac.colorIdx],
+            'stroke-width': 4,
+            'stroke-dasharray': `${segLen} ${C - segLen}`,
+            transform: `rotate(${startAngle}, ${cx}, ${cy})`,
+          }, chordRingsLayer);
+        });
+      }
+    }
+  }
+
+  // Build/rebuild the 7 diatonic chord buttons in the right sidebar
+  function buildChordList() {
+    const listEl = document.getElementById('chord-list');
+    listEl.textContent = '';
+
+    const chordDefs = CHORD_DEFS[currentMode];
+    chordDefs.forEach((def, i) => {
+      const chordRootNote = NOTE_NAMES[(currentRoot + def.offsets[0]) % 12];
+
+      const btn = document.createElement('button');
+      btn.className = 'chord-btn';
+      btn.dataset.chordIdx = i;
+      btn.innerHTML =
+        `<span class="chord-roman"><span class="chord-swatch"></span>${def.roman}</span>` +
+        `<span class="chord-name">${chordRootNote} ${def.type}</span>`;
+
+      btn.addEventListener('click', () => {
+        if (chordMode === 'sequence') {
+          chordSequence.push(i);
+          renderSequence();
+          syncActiveChords();
+        } else {
+          const existingIdx = activeChords.findIndex(ac => ac.chordIdx === i);
+          if (existingIdx !== -1) {
+            activeChords.splice(existingIdx, 1);
+            btn.classList.remove('active');
+            const swatch = btn.querySelector('.chord-swatch');
+            swatch.style.backgroundColor = '';
+            swatch.style.visibility = 'hidden';
+            btn.style.borderLeftColor = 'transparent';
+            drawChordRings();
+          } else {
+            if (activeChords.length >= 4) return;
+            const colorIdx = getNextColorIdx();
+            if (colorIdx === -1) return;
+            activeChords.push({ chordIdx: i, colorIdx });
+            btn.classList.add('active');
+            const color = CHORD_COLORS[colorIdx];
+            const swatch = btn.querySelector('.chord-swatch');
+            swatch.style.backgroundColor = color;
+            swatch.style.visibility = 'visible';
+            btn.style.borderLeftColor = color;
+            drawChordRings();
+          }
+        }
+      });
+
+      listEl.appendChild(btn);
+    });
+  }
+
+  // Key selection
+  document.getElementById('note-grid').addEventListener('click', e => {
+    const btn = e.target.closest('.note-btn');
+    if (!btn) return;
+    currentRoot = parseInt(btn.dataset.semi, 10);
+    document.querySelectorAll('.note-btn').forEach(b => b.classList.toggle('active', b === btn));
+    activeChords = [];
+    seqStop(); chordSequence = []; renderSequence();
+    updateMeta(currentRoot, currentMode);
+    drawNotes(currentRoot, currentMode);
+    buildChordList();
+  });
+
+  // Mode selection
+  document.getElementById('mode-group').addEventListener('click', e => {
+    const btn = e.target.closest('.mode-btn');
+    if (!btn) return;
+    currentMode = btn.dataset.mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+    activeChords = [];
+    seqStop(); chordSequence = []; renderSequence();
+    updateMeta(currentRoot, currentMode);
+    drawNotes(currentRoot, currentMode);
+    buildChordList();
+  });
+
+  // Legend toggle
+  document.querySelectorAll('#legend .legend-item[data-type]').forEach(item => {
+    item.addEventListener('click', () => {
+      const type = item.dataset.type;
+      typeVisible[type] = !typeVisible[type];
+      item.classList.toggle('muted', !typeVisible[type]);
+      updateNoteVisibility();
+    });
+  });
+
+  // Theme bar click handler
+  document.getElementById('theme-bar').addEventListener('click', e => {
+    const btn = e.target.closest('.theme-btn');
+    if (!btn || btn.dataset.theme === currentTheme) return;
+    applyTheme(btn.dataset.theme);
+  });
+
+  // ─── Sequencer helpers ─────────────────────────────────────────────────────
+
+  function syncActiveChords() {
+    const seen = [];
+    activeChords = [];
+    chordSequence.forEach(idx => {
+      if (!seen.includes(idx) && seen.length < 4) {
+        seen.push(idx);
+        activeChords.push({ chordIdx: idx, colorIdx: seen.length - 1 });
+      }
+    });
+    document.querySelectorAll('.chord-btn').forEach(btn => {
+      const i  = parseInt(btn.dataset.chordIdx);
+      const ac = activeChords.find(a => a.chordIdx === i);
+      const sw = btn.querySelector('.chord-swatch');
+      if (ac) {
+        btn.classList.add('active');
+        btn.style.borderLeftColor    = CHORD_COLORS[ac.colorIdx];
+        sw.style.backgroundColor     = CHORD_COLORS[ac.colorIdx];
+        sw.style.visibility          = 'visible';
+      } else {
+        btn.classList.remove('active');
+        btn.style.borderLeftColor = 'transparent';
+        sw.style.visibility       = 'hidden';
+      }
+    });
+    drawChordRings();
+  }
+
+  function renderSequence() {
+    const slots = document.getElementById('seq-slots');
+    if (!slots) return;
+    slots.textContent = '';
+
+    if (chordSequence.length === 0) {
+      const empty = document.createElement('span');
+      empty.className   = 'seq-empty';
+      empty.textContent = 'Click chords above to add';
+      slots.appendChild(empty);
+      return;
+    }
+
+    chordSequence.forEach((chordIdx, pos) => {
+      const def      = CHORD_DEFS[currentMode][chordIdx];
+      const noteName = NOTE_NAMES[(currentRoot + def.offsets[0]) % 12];
+      const chip     = document.createElement('div');
+      // seqStep points to the NEXT step, so the playing chip is at (seqStep - 1)
+      const playingPos = seqPlaying ? (seqStep - 1 + chordSequence.length) % chordSequence.length : -1;
+      chip.className = 'seq-chip' + (pos === playingPos ? ' playing' : '');
+      chip.innerHTML =
+        `<span>${noteName} ${def.type}</span>` +
+        `<button class="seq-chip-rm" data-pos="${pos}">&#10005;</button>`;
+      slots.appendChild(chip);
+    });
+
+    slots.querySelectorAll('.seq-chip-rm').forEach(rmBtn => {
+      rmBtn.addEventListener('click', e => {
+        const pos = parseInt(e.currentTarget.dataset.pos);
+        chordSequence.splice(pos, 1);
+        if (seqStep >= chordSequence.length) seqStep = 0;
+        renderSequence();
+        syncActiveChords();
+      });
+    });
+  }
+
+  function seqTick() {
+    if (!seqPlaying || chordSequence.length === 0) return;
+    playChord(chordSequence[seqStep]);
+    seqStep = (seqStep + 1) % chordSequence.length;
+    renderSequence();
+    const barMs = 4 * 60000 / seqBPM;
+    seqTimerId = setTimeout(seqTick, barMs);
+  }
+
+  function seqPlay() {
+    if (chordSequence.length === 0) return;
+    seqPlaying = true;
+    seqStep    = 0;
+    const playBtn = document.getElementById('seq-play-btn');
+    playBtn.textContent = '&#9632; Stop';
+    playBtn.classList.add('playing');
+    seqTick();
+  }
+
+  function seqStop() {
+    seqPlaying = false;
+    clearTimeout(seqTimerId);
+    const playBtn = document.getElementById('seq-play-btn');
+    if (playBtn) {
+      playBtn.textContent = '&#9654; Play';
+      playBtn.classList.remove('playing');
+    }
+    renderSequence();
+  }
+
+  // ─── Sequencer event listeners ─────────────────────────────────────────────
+
+  document.getElementById('mode-rings-btn').addEventListener('click', () => {
+    chordMode = 'rings';
+    document.getElementById('mode-rings-btn').classList.add('active');
+    document.getElementById('mode-seq-btn').classList.remove('active');
+    document.getElementById('rings-hint').style.display = '';
+    document.getElementById('seq-panel').style.display  = 'none';
+    seqStop();
+  });
+
+  document.getElementById('mode-seq-btn').addEventListener('click', () => {
+    chordMode = 'sequence';
+    document.getElementById('mode-seq-btn').classList.add('active');
+    document.getElementById('mode-rings-btn').classList.remove('active');
+    document.getElementById('rings-hint').style.display = 'none';
+    document.getElementById('seq-panel').style.display  = '';
+  });
+
+  document.getElementById('seq-play-btn').addEventListener('click', () => {
+    seqPlaying ? seqStop() : seqPlay();
+  });
+
+  document.getElementById('seq-clear-btn').addEventListener('click', () => {
+    seqStop();
+    chordSequence = [];
+    renderSequence();
+    syncActiveChords();
+  });
+
+  document.getElementById('seq-bpm').addEventListener('input', e => {
+    seqBPM = parseInt(e.target.value);
+    document.getElementById('seq-bpm-val').textContent = seqBPM;
+  });
+
+  // Initial load
+  applyTheme('basic');
+  updateMeta(currentRoot, currentMode);
 
 })();
-</script>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
 </script>
 </body>
 </html>
